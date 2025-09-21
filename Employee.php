@@ -15,13 +15,12 @@ class Employee {
                     VALUES (:name, :email, :phone, :department, :joining_date)";
             
             $stmt = $this->pdo->prepare($sql);
-            
             return $stmt->execute([
-                ':name' => sanitizeInput($data['name']),
-                ':email' => sanitizeInput($data['email']),
-                ':phone' => sanitizeInput($data['phone']),
-                ':department' => sanitizeInput($data['department']),
-                ':joining_date' => formatDate($data['joining_date'])
+                ':name'        => sanitizeInput($data['name']),
+                ':email'       => sanitizeInput($data['email']),
+                ':phone'       => sanitizeInput($data['phone']),
+                ':department'  => sanitizeInput($data['department']),
+                ':joining_date'=> formatDate($data['joining_date'])
             ]);
         } catch (PDOException $e) {
             throw new Exception("Error creating employee: " . $e->getMessage());
@@ -31,21 +30,35 @@ class Employee {
     // Get all employees with optional search and pagination
     public function getAll($search = '', $limit = 10, $offset = 0) {
         try {
-            $sql = "SELECT * FROM employees WHERE 
-                    name LIKE :search OR 
-                    email LIKE :search OR 
-                    department LIKE :search OR 
-                    phone LIKE :search 
-                    ORDER BY id DESC 
-                    LIMIT :limit OFFSET :offset";
+            if (empty($search)) {
+                // No search - simple query
+                $sql = "SELECT * FROM employees ORDER BY id DESC LIMIT :limit OFFSET :offset";
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->bindValue(':limit', (int)$limit, PDO::PARAM_INT);
+                $stmt->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+            } else {
+                // With search
+                $sql = "SELECT * FROM employees 
+                        WHERE name LIKE :search1 
+                           OR email LIKE :search2 
+                           OR department LIKE :search3 
+                           OR phone LIKE :search4
+                        ORDER BY id DESC 
+                        LIMIT :limit OFFSET :offset";
+                
+                $stmt = $this->pdo->prepare($sql);
+                $searchParam = "%$search%";
+                
+                $stmt->bindValue(':search1', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search2', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search3', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search4', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':limit', (int)$limit, PDO::PARAM_INT);
+                $stmt->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+            }
             
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->bindValue(':search', "%$search%", PDO::PARAM_STR);
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
             $stmt->execute();
-            
-            return $stmt->fetchAll();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             throw new Exception("Error fetching employees: " . $e->getMessage());
         }
@@ -56,9 +69,10 @@ class Employee {
         try {
             $sql = "SELECT * FROM employees WHERE id = :id";
             $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([':id' => $id]);
+            $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
+            $stmt->execute();
             
-            return $stmt->fetch();
+            return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             throw new Exception("Error fetching employee: " . $e->getMessage());
         }
@@ -68,22 +82,22 @@ class Employee {
     public function update($id, $data) {
         try {
             $sql = "UPDATE employees SET 
-                    name = :name, 
-                    email = :email, 
-                    phone = :phone, 
-                    department = :department, 
-                    joining_date = :joining_date 
+                        name = :name, 
+                        email = :email, 
+                        phone = :phone, 
+                        department = :department, 
+                        joining_date = :joining_date 
                     WHERE id = :id";
             
             $stmt = $this->pdo->prepare($sql);
             
             return $stmt->execute([
-                ':id' => $id,
-                ':name' => sanitizeInput($data['name']),
-                ':email' => sanitizeInput($data['email']),
-                ':phone' => sanitizeInput($data['phone']),
-                ':department' => sanitizeInput($data['department']),
-                ':joining_date' => formatDate($data['joining_date'])
+                ':name'        => sanitizeInput($data['name']),
+                ':email'       => sanitizeInput($data['email']),
+                ':phone'       => sanitizeInput($data['phone']),
+                ':department'  => sanitizeInput($data['department']),
+                ':joining_date'=> formatDate($data['joining_date']),
+                ':id'          => (int)$id
             ]);
         } catch (PDOException $e) {
             throw new Exception("Error updating employee: " . $e->getMessage());
@@ -95,8 +109,8 @@ class Employee {
         try {
             $sql = "DELETE FROM employees WHERE id = :id";
             $stmt = $this->pdo->prepare($sql);
-            
-            return $stmt->execute([':id' => $id]);
+            $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
+            return $stmt->execute();
         } catch (PDOException $e) {
             throw new Exception("Error deleting employee: " . $e->getMessage());
         }
@@ -105,16 +119,27 @@ class Employee {
     // Get total count for pagination
     public function getTotalCount($search = '') {
         try {
-            $sql = "SELECT COUNT(*) as total FROM employees WHERE 
-                    name LIKE :search OR 
-                    email LIKE :search OR 
-                    department LIKE :search OR 
-                    phone LIKE :search";
+            if (empty($search)) {
+                $sql = "SELECT COUNT(*) as total FROM employees";
+                $stmt = $this->pdo->prepare($sql);
+            } else {
+                $sql = "SELECT COUNT(*) as total 
+                        FROM employees 
+                        WHERE name LIKE :search1 
+                           OR email LIKE :search2 
+                           OR department LIKE :search3 
+                           OR phone LIKE :search4";
+                
+                $stmt = $this->pdo->prepare($sql);
+                $searchParam = "%$search%";
+                $stmt->bindValue(':search1', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search2', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search3', $searchParam, PDO::PARAM_STR);
+                $stmt->bindValue(':search4', $searchParam, PDO::PARAM_STR);
+            }
             
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute([':search' => "%$search%"]);
-            
-            $result = $stmt->fetch();
+            $stmt->execute();
+            $result = $stmt->fetch(PDO::FETCH_ASSOC);
             return $result['total'];
         } catch (PDOException $e) {
             throw new Exception("Error getting count: " . $e->getMessage());
@@ -124,10 +149,12 @@ class Employee {
     // Get departments for dropdown
     public function getDepartments() {
         try {
-            $sql = "SELECT DISTINCT department FROM employees WHERE department != '' ORDER BY department";
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute();
+            $sql = "SELECT DISTINCT department 
+                    FROM employees 
+                    WHERE department != '' 
+                    ORDER BY department";
             
+            $stmt = $this->pdo->query($sql);
             return $stmt->fetchAll(PDO::FETCH_COLUMN);
         } catch (PDOException $e) {
             return [];
@@ -137,19 +164,19 @@ class Employee {
     // Check if email exists (for validation)
     public function emailExists($email, $excludeId = null) {
         try {
-            $sql = "SELECT COUNT(*) FROM employees WHERE email = :email";
             if ($excludeId) {
-                $sql .= " AND id != :id";
+                $sql = "SELECT COUNT(*) FROM employees WHERE email = :email AND id != :id";
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->execute([
+                    ':email' => $email,
+                    ':id'    => (int)$excludeId
+                ]);
+            } else {
+                $sql = "SELECT COUNT(*) FROM employees WHERE email = :email";
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->execute([':email' => $email]);
             }
             
-            $stmt = $this->pdo->prepare($sql);
-            $params = [':email' => $email];
-            
-            if ($excludeId) {
-                $params[':id'] = $excludeId;
-            }
-            
-            $stmt->execute($params);
             return $stmt->fetchColumn() > 0;
         } catch (PDOException $e) {
             return false;
@@ -162,15 +189,20 @@ class Employee {
             $stats = [];
             
             // Total employees
-            $stmt = $this->pdo->query("SELECT COUNT(*) as total FROM employees");
+            $stmt = $this->pdo->query("SELECT COUNT(*) FROM employees");
             $stats['total'] = $stmt->fetchColumn();
             
             // Department wise count
-            $stmt = $this->pdo->query("SELECT department, COUNT(*) as count FROM employees GROUP BY department ORDER BY count DESC");
-            $stats['departments'] = $stmt->fetchAll();
+            $stmt = $this->pdo->query("SELECT department, COUNT(*) as count 
+                                       FROM employees 
+                                       GROUP BY department 
+                                       ORDER BY count DESC");
+            $stats['departments'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
             // Recent joinings (last 30 days)
-            $stmt = $this->pdo->query("SELECT COUNT(*) as recent FROM employees WHERE joining_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)");
+            $stmt = $this->pdo->query("SELECT COUNT(*) 
+                                       FROM employees 
+                                       WHERE joining_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)");
             $stats['recent_joinings'] = $stmt->fetchColumn();
             
             return $stats;

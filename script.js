@@ -268,3 +268,103 @@ function enableAutoRefresh(minutes = 5) {
 
 // Call this if you want auto-refresh
 // enableAutoRefresh(5); // Refresh every 5 minutes
+
+// JavaScript functions for Employee Management System
+
+// Edit employee function
+function editEmployee(employee) {
+    // Populate the edit form with employee data
+    document.getElementById('edit_id').value = employee.id;
+    document.getElementById('edit_name').value = employee.name;
+    document.getElementById('edit_email').value = employee.email;
+    document.getElementById('edit_phone').value = employee.phone;
+    document.getElementById('edit_department').value = employee.department;
+    document.getElementById('edit_joining_date').value = employee.joining_date;
+    
+    // Show the edit modal
+    var editModal = new bootstrap.Modal(document.getElementById('editEmployeeModal'));
+    editModal.show();
+}
+
+// Delete employee function
+function deleteEmployee(id, name) {
+    // Set the employee data in the delete confirmation modal
+    document.getElementById('delete_id').value = id;
+    document.getElementById('delete_name').textContent = name;
+    
+    // Show the delete confirmation modal
+    var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// Clear form when add modal is closed
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear add form when modal is hidden
+    var addModal = document.getElementById('addEmployeeModal');
+    if (addModal) {
+        addModal.addEventListener('hidden.bs.modal', function() {
+            var form = addModal.querySelector('form');
+            if (form) {
+                form.reset();
+            }
+        });
+    }
+    
+    // Auto-hide alerts after 5 seconds
+    var alerts = document.querySelectorAll('.alert:not(.alert-dismissible)');
+    alerts.forEach(function(alert) {
+        setTimeout(function() {
+            if (alert && alert.parentNode) {
+                alert.style.transition = 'opacity 0.5s';
+                alert.style.opacity = '0';
+                setTimeout(function() {
+                    if (alert && alert.parentNode) {
+                        alert.remove();
+                    }
+                }, 500);
+            }
+        }, 5000);
+    });
+    
+    // Form validation
+    var forms = document.querySelectorAll('form');
+    forms.forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    });
+});
+
+// Phone number formatting
+function formatPhone(input) {
+    // Remove all non-digit characters
+    let value = input.value.replace(/\D/g, '');
+    
+    // Limit to 10 digits
+    if (value.length > 10) {
+        value = value.slice(0, 10);
+    }
+    
+    // Format as (XXX) XXX-XXXX
+    if (value.length >= 6) {
+        value = `(${value.slice(0, 3)}) ${value.slice(3, 6)}-${value.slice(6)}`;
+    } else if (value.length >= 3) {
+        value = `(${value.slice(0, 3)}) ${value.slice(3)}`;
+    }
+    
+    input.value = value;
+}
+
+// Add event listeners for phone formatting
+document.addEventListener('DOMContentLoaded', function() {
+    var phoneInputs = document.querySelectorAll('input[type="tel"]');
+    phoneInputs.forEach(function(input) {
+        input.addEventListener('input', function() {
+            formatPhone(this);
+        });
+    });
+});

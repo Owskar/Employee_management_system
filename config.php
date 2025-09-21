@@ -24,6 +24,58 @@ function getConnection() {
     }
 }
 
+// Test database connection
+function testConnection() {
+    try {
+        $pdo = getConnection();
+        echo "<div class='alert alert-success'>Database connected successfully!</div>";
+        
+        // Check if table exists
+        $stmt = $pdo->query("SHOW TABLES LIKE 'employees'");
+        if ($stmt->rowCount() > 0) {
+            echo "<div class='alert alert-info'>Employee table exists.</div>";
+        } else {
+            echo "<div class='alert alert-warning'>Employee table does not exist. Creating it now...</div>";
+            createEmployeeTable($pdo);
+        }
+        return true;
+    } catch(PDOException $e) {
+        echo "<div class='alert alert-danger'>Database connection failed: " . $e->getMessage() . "</div>";
+        return false;
+    }
+}
+
+// Create employee table if it doesn't exist
+function createEmployeeTable($pdo) {
+    try {
+        $sql = "CREATE TABLE IF NOT EXISTS employees (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            email VARCHAR(100) UNIQUE NOT NULL,
+            phone VARCHAR(20) NOT NULL,
+            department VARCHAR(50) NOT NULL,
+            joining_date DATE NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )";
+        
+        $pdo->exec($sql);
+        echo "<div class='alert alert-success'>Employee table created successfully!</div>";
+        
+        // Insert sample data
+        $sampleData = "INSERT IGNORE INTO employees (name, email, phone, department, joining_date) VALUES
+            ('John Doe', 'john@example.com', '1234567890', 'IT', '2024-01-15'),
+            ('Jane Smith', 'jane@example.com', '0987654321', 'HR', '2024-02-20'),
+            ('Mike Johnson', 'mike@example.com', '5551234567', 'Finance', '2024-03-10')";
+        
+        $pdo->exec($sampleData);
+        echo "<div class='alert alert-info'>Sample data inserted successfully!</div>";
+        
+    } catch(PDOException $e) {
+        echo "<div class='alert alert-danger'>Error creating table: " . $e->getMessage() . "</div>";
+    }
+}
+
 // Helper functions
 function sanitizeInput($data) {
     return htmlspecialchars(strip_tags(trim($data)));
